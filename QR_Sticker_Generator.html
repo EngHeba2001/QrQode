@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام توليد الباركود الاحترافي</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#f0f2f5;color:#222;direction:rtl;}
+#header{background:#1a1a1a;color:#fff;height:68px;display:flex;align-items:center;padding:0 22px;gap:14px;border-bottom:3px solid #0d3b33;}
+#header h1{font-size:18px;font-weight:700;flex:1;}
+.badge{background:#333;color:#4ade80;padding:5px 14px;border-radius:14px;font-weight:700;font-size:13px;white-space:nowrap;}
+.btn-hdr{background:#0d3b33;color:#fff;border:none;border-radius:6px;padding:8px 16px;font-weight:700;cursor:pointer;font-size:13px;}
+.btn-hdr:hover{background:#155e4a;}
+#main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:18px;max-width:1200px;margin:0 auto;}
+.grp{background:#fff;border:2px solid #ccc;border-radius:10px;padding:16px;position:relative;margin-top:6px;}
+.grp-t{position:absolute;top:-12px;right:14px;background:#fff;padding:0 6px;font-weight:700;color:#0d3b33;font-size:13px;}
+#prev-grp{grid-row:span 2;}
+#prev-box{border:2px dashed #999;border-radius:10px;min-height:280px;background:#fafafa;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-top:10px;}
+#prev-box canvas{max-width:100%;max-height:280px;}
+.sg{display:grid;grid-template-columns:auto 1fr;gap:9px 10px;align-items:center;margin-top:12px;}
+.sg label{font-weight:600;font-size:13px;white-space:nowrap;}
+.sg input[type=text],.sg select{border:1.5px solid #555;border-radius:5px;padding:6px 8px;font-size:13px;width:100%;}
+.sg input[type=range]{width:100%;accent-color:#0d3b33;}
+.btn-o{border:2px solid #0d3b33;color:#0d3b33;background:#fff;padding:7px;border-radius:6px;font-weight:700;cursor:pointer;font-size:13px;width:100%;}
+.btn-o:hover{background:#e8f5f0;}
+.btn-go{background:#0d3b33;color:#fff;border:none;border-radius:7px;padding:12px;font-weight:700;font-size:15px;cursor:pointer;flex:1;}
+.btn-go:hover{background:#155e4a;}
+.btn-go:disabled{background:#888;cursor:not-allowed;}
+.btn-ps{background:#555;color:#fff;border:none;border-radius:7px;padding:12px;font-weight:700;font-size:13px;cursor:pointer;flex:1;}
+.btn-ps:disabled{background:#ccc;cursor:not-allowed;}
+.btn-st{background:#dc3545;color:#fff;border:none;border-radius:7px;padding:12px;font-weight:700;font-size:13px;cursor:pointer;flex:1;}
+.btn-st:disabled{background:#f1a0a7;cursor:not-allowed;}
+#col-grp{grid-column:span 2;}
+#col-list{min-height:44px;max-height:110px;overflow-y:auto;border:1px solid #ddd;border-radius:6px;padding:8px;display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;background:#fafafa;}
+#col-list label{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;cursor:pointer;background:#fff;border:1px solid #ddd;border-radius:5px;padding:4px 10px;}
+#col-list input[type=checkbox]{accent-color:#0d3b33;width:14px;height:14px;}
+.cb-row{display:flex;gap:14px;align-items:center;margin-top:8px;flex-wrap:wrap;}
+.cb-row label{display:flex;gap:6px;align-items:center;font-weight:600;cursor:pointer;font-size:13px;}
+.cb-row input[type=checkbox]{accent-color:#0d3b33;width:14px;height:14px;}
+#footer{background:#fff;border-top:1px solid #ddd;padding:14px 20px;}
+#fi{max-width:1200px;margin:0 auto;}
+#prog-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+#lbl-st{font-weight:600;font-size:13px;min-width:200px;}
+#pb{flex:1;height:16px;border-radius:8px;appearance:none;-webkit-appearance:none;border:1.5px solid #ccc;background:#eee;}
+#pb::-webkit-progress-bar{background:#eee;border-radius:8px;}
+#pb::-webkit-progress-value{background:#0d3b33;border-radius:8px;transition:width .15s;}
+#btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+#log{background:#111;color:#0f0;font-family:monospace;font-size:11px;max-height:80px;overflow-y:auto;padding:6px 10px;margin-bottom:8px;border-radius:6px;display:none;}
+#color-sw{width:20px;height:20px;border-radius:50%;border:2px solid #333;display:inline-block;background:#000;vertical-align:middle;margin-left:5px;}
+.warn-box{background:#fff3cd;border:1.5px solid #ffc107;border-radius:7px;padding:8px 12px;font-size:12px;color:#7a5700;margin-top:8px;line-height:1.7;display:none;}
+#folder-status{font-size:12px;color:#0d3b33;margin-top:8px;padding:6px 10px;background:#e8f5f0;border-radius:6px;border:1px solid #0d3b33;display:none;}
+@media(max-width:700px){
+  #main{grid-template-columns:1fr;}
+  #prev-grp,#col-grp{grid-row:unset;grid-column:unset;}
+  #btn-row{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <svg width="36" height="36" viewBox="0 0 40 40">
+    <rect width="40" height="40" rx="6" fill="#0d3b33"/>
+    <rect x="6" y="6" width="12" height="12" rx="1" fill="#4ade80"/>
+    <rect x="22" y="6" width="12" height="12" rx="1" fill="#4ade80"/>
+    <rect x="6" y="22" width="12" height="12" rx="1" fill="#4ade80"/>
+    <rect x="26" y="26" width="6" height="6" rx="1" fill="#4ade80"/>
+    <rect x="22" y="22" width="3" height="3" fill="#4ade80"/>
+  </svg>
+  <h1>نظام توليد الباركود الاحترافي</h1>
+  <button class="btn-hdr" onclick="document.getElementById('fi-input').click()">📂 تحميل من Excel</button>
+  <input type="file" id="fi-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="loadFile(this)">
+  <span class="badge" id="row-count">عدد الصفوف: 0</span>
+</div>
+
+<div id="main">
+
+  <!-- معاينة -->
+  <div class="grp" id="prev-grp">
+    <span class="grp-t">المعاينة المباشرة</span>
+    <div id="prev-box">
+      <div style="color:#aaa;font-size:14px;text-align:center;line-height:2.4;">
+        📊 المعاينة<br>قم بتحميل ملف Excel أولاً
+      </div>
+    </div>
+  </div>
+
+  <!-- تصميم -->
+  <div class="grp">
+    <span class="grp-t">إعدادات التصميم</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px;">
+      <button class="btn-o" onclick="document.getElementById('logo-inp').click()">🖼 رفع شعار</button>
+      <input type="file" id="logo-inp" accept=".png,.jpg,.jpeg" style="display:none" onchange="uploadLogo(this)">
+      <button class="btn-o" onclick="document.getElementById('cpick').click()">
+        <span id="color-sw"></span> لون الباركود
+      </button>
+      <input type="color" id="cpick" value="#000000" style="display:none" oninput="setColor(this.value)">
+    </div>
+    <div class="sg">
+      <label>حجم الشعار:</label>
+      <input type="range" id="logo-sz" min="10" max="50" value="25" oninput="schedPrev()">
+      <label>موقع الشعار:</label>
+      <select id="logo-pos" onchange="schedPrev()">
+        <option value="center">وسط</option>
+        <option value="tr">أعلى يمين</option>
+        <option value="tl">أعلى يسار</option>
+        <option value="br">أسفل يمين</option>
+        <option value="bl">أسفل يسار</option>
+      </select>
+      <label>اسم الصنف من عمود:</label>
+      <select id="lbl-col" onchange="schedPrev()"><option value="">—</option></select>
+      <label>تسمية الصور من عمود:</label>
+      <select id="fn-col"><option value="">—</option></select>
+    </div>
+  </div>
+
+  <!-- مخرجات -->
+  <div class="grp">
+    <span class="grp-t">إعدادات المخرجات</span>
+    <div class="sg" style="margin-top:12px;">
+      <label>العرض (سم):</label>
+      <input type="text" id="inp-w" value="10" oninput="schedPrev()">
+      <label>الطول (سم):</label>
+      <input type="text" id="inp-h" value="5" oninput="schedPrev()">
+      <label>اسم الملف / الفولدر:</label>
+      <input type="text" id="out-name" value="Stickers_Output" oninput="updateFolderPreview()">
+    </div>
+    <div style="margin-top:10px;font-weight:700;font-size:13px;">طريقة الحفظ:</div>
+    <div class="cb-row">
+      <label><input type="checkbox" id="sv-folder" checked> 📁 حفظ في فولدر مباشرة</label>
+      <label><input type="checkbox" id="sv-pdf"> 📄 PDF مجمع</label>
+    </div>
+    <div style="margin-top:10px;">
+      <button class="btn-o" id="btn-pick-folder" onclick="pickFolder()" style="background:#f0faf5;">
+        📂 اختر مكان الحفظ
+      </button>
+      <div id="folder-status"></div>
+      <div class="warn-box" id="warn-fsapi">
+        ⚠️ متصفحك لا يدعم الحفظ المباشر للفولدر.<br>
+        استخدم <strong>Chrome أو Edge</strong> أو اختر <strong>PDF</strong> كبديل.
+      </div>
+    </div>
+  </div>
+
+  <!-- أعمدة -->
+  <div class="grp" id="col-grp" style="grid-column:span 2;">
+    <span class="grp-t">الأعمدة المضمنة داخل QR</span>
+    <div id="col-list">
+      <span style="color:#aaa;font-size:13px;">ستظهر الأعمدة هنا بعد تحميل الملف</span>
+    </div>
+  </div>
+
+</div>
+
+<div id="footer">
+  <div id="fi">
+    <div id="prog-row">
+      <span id="lbl-st">جاهز للبدء</span>
+      <progress id="pb" max="100" value="0"></progress>
+    </div>
+    <div id="log"></div>
+    <div id="btn-row">
+      <button class="btn-go" id="btn-go" onclick="startGen()">▶ بدء التحويل</button>
+      <button class="btn-ps" id="btn-ps" disabled onclick="togglePause()">⏸ إيقاف مؤقت</button>
+      <button class="btn-st" id="btn-st" disabled onclick="stopGen()">■ إيقاف نهائي</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let df=null, cols=[], logoImg=null, qrColor="#000000";
+let paused=false, stopped=false;
+let parentDirHandle=null;
+
+const fsSupported='showDirectoryPicker' in window;
+if(!fsSupported){
+  document.getElementById('warn-fsapi').style.display='block';
+  const btn=document.getElementById('btn-pick-folder');
+  btn.disabled=true; btn.style.opacity='0.5';
+}
+
+function lg(msg){
+  const el=document.getElementById('log');
+  el.style.display='block';
+  el.innerHTML+=msg+'<br>';
+  el.scrollTop=el.scrollHeight;
+}
+
+function updateFolderPreview(){
+  if(!parentDirHandle) return;
+  const folderName=document.getElementById('out-name').value.trim()||'Stickers_Output';
+  document.getElementById('folder-status').innerHTML=
+    `📍 <b>${parentDirHandle.name}</b> ← سيتم إنشاء فولدر: <b>${folderName}</b>`;
+}
+
+async function pickFolder(){
+  if(!fsSupported){alert("استخدم Chrome أو Edge لهذه الميزة.");return;}
+  try{
+    parentDirHandle=await window.showDirectoryPicker({mode:'readwrite'});
+    const folderName=document.getElementById('out-name').value.trim()||'Stickers_Output';
+    const el=document.getElementById('folder-status');
+    el.style.display='block';
+    el.innerHTML=`📍 <b>${parentDirHandle.name}</b> ← سيتم إنشاء فولدر: <b>${folderName}</b>`;
+    document.getElementById('btn-pick-folder').textContent=`✅ ${parentDirHandle.name} (اضغط لتغيير)`;
+    lg(`✅ تم اختيار: ${parentDirHandle.name}`);
+  }catch(e){
+    if(e.name!=='AbortError') lg('❌ '+e.message);
+  }
+}
+
+async function saveToFolder(dirHandle,filename,uint8arr){
+  const fh=await dirHandle.getFileHandle(filename,{create:true});
+  const w=await fh.createWritable();
+  await w.write(uint8arr);
+  await w.close();
+}
+
+function loadFile(inp){
+  const f=inp.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      df=XLSX.utils.sheet_to_json(ws,{defval:""});
+      cols=Object.keys(df[0]||{});
+      document.getElementById('row-count').textContent=`عدد الصفوف: ${df.length}`;
+      buildCols(); schedPrev();
+      lg(`✅ تم تحميل ${df.length} صف`);
+    }catch(e){alert("فشل تحميل الملف: "+e.message);}
+  };
+  r.readAsBinaryString(f);
+  inp.value='';
+}
+
+function uploadLogo(inp){
+  const f=inp.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{logoImg=new Image();logoImg.onload=()=>schedPrev();logoImg.src=e.target.result;};
+  r.readAsDataURL(f);
+}
+
+function setColor(v){
+  qrColor=v;
+  document.getElementById('color-sw').style.background=v;
+  schedPrev();
+}
+
+function buildCols(){
+  const cl=document.getElementById('col-list'); cl.innerHTML='';
+  ['lbl-col','fn-col'].forEach(id=>document.getElementById(id).innerHTML='<option value="">—</option>');
+  cols.forEach(c=>{
+    const lb=document.createElement('label');
+    const cb=document.createElement('input');
+    cb.type='checkbox'; cb.value=c; cb.onchange=schedPrev;
+    lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+c));
+    cl.appendChild(lb);
+    ['lbl-col','fn-col'].forEach(id=>{
+      const o=document.createElement('option'); o.value=c; o.textContent=c;
+      document.getElementById(id).appendChild(o);
+    });
+  });
+}
+
+function getChecked(){
+  return [...document.querySelectorAll('#col-list input[type=checkbox]:checked')].map(c=>c.value);
+}
+
+function buildQRText(row,checkedCols){
+  return checkedCols.map(c=>String(row[c]??'').trim()).join('\n');
+}
+
+function toUTF8Bytes(str){return unescape(encodeURIComponent(str));}
+
+function makeQR(text,size,color){
+  const bytes=toUTF8Bytes(text);
+  let qr;
+  for(const ecl of ['M','L']){
+    try{qr=qrcode(0,ecl);qr.addData(bytes,'Byte');qr.make();break;}
+    catch(e){qr=null;}
+  }
+  if(!qr) throw new Error('البيانات طويلة جداً');
+  const mc=qr.getModuleCount();
+  const cell=Math.max(2,Math.floor(size/mc));
+  const as=cell*mc;
+  const cvs=document.createElement('canvas');
+  cvs.width=as; cvs.height=as;
+  const ctx=cvs.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,as,as);
+  ctx.fillStyle=color||'#000';
+  for(let r=0;r<mc;r++) for(let c=0;c<mc;c++) if(qr.isDark(r,c)) ctx.fillRect(c*cell,r*cell,cell,cell);
+  if(as!==size){
+    const o=document.createElement('canvas'); o.width=size; o.height=size;
+    o.getContext('2d').drawImage(cvs,0,0,size,size); return o;
+  }
+  return cvs;
+}
+
+function makeSticker(qrData,labelText){
+  const wCm=parseFloat(document.getElementById('inp-w').value)||5;
+  const hCm=parseFloat(document.getElementById('inp-h').value)||3;
+  const S=3, W=Math.round(wCm*37.8*S), H=Math.round(hCm*37.8*S);
+  const hasLabel=labelText&&labelText.trim()!=='';
+  const labelH=hasLabel?Math.round(H*0.22):0;
+  const qrAreaH=H-labelH;
+  const qrSize=Math.round(Math.min(W*0.88,qrAreaH*0.92));
+  const qrCvs=makeQR(qrData||'empty',qrSize,qrColor);
+  const cvs=document.createElement('canvas');
+  cvs.width=W; cvs.height=H;
+  const ctx=cvs.getContext('2d');
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  const qrX=Math.round((W-qrCvs.width)/2), qrY=Math.round((qrAreaH-qrCvs.height)/2);
+  ctx.drawImage(qrCvs,qrX,qrY);
+  if(logoImg){
+    const pct=parseInt(document.getElementById('logo-sz').value)||25;
+    const ls=Math.round(qrSize*(pct/100));
+    const pos=document.getElementById('logo-pos').value;
+    const pd=10; let lx,ly;
+    if(pos==='center'){lx=qrX+(qrCvs.width-ls)/2;ly=qrY+(qrCvs.height-ls)/2;}
+    else if(pos==='tr'){lx=qrX+qrCvs.width-ls-pd;ly=qrY+pd;}
+    else if(pos==='tl'){lx=qrX+pd;ly=qrY+pd;}
+    else if(pos==='br'){lx=qrX+qrCvs.width-ls-pd;ly=qrY+qrCvs.height-ls-pd;}
+    else{lx=qrX+pd;ly=qrY+qrCvs.height-ls-pd;}
+    ctx.drawImage(logoImg,Math.round(lx),Math.round(ly),ls,ls);
+  }
+  if(hasLabel){
+    const maxW=W-60; let fs=Math.round(H*0.09);
+    const hasAr=/[\u0600-\u06FF]/.test(labelText);
+    ctx.direction=hasAr?'rtl':'ltr'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    function wrap(t,mw,fs){
+      ctx.font=`bold ${fs}px 'Segoe UI',Tahoma,Arial,sans-serif`;
+      const words=String(t).split(' '); const lines=[]; let line='';
+      for(const w of words){
+        const test=line?line+' '+w:w;
+        if(ctx.measureText(test).width>mw&&line){lines.push(line);line=w;}
+        else line=test;
+      }
+      if(line)lines.push(line); return lines;
+    }
+    let lines=wrap(labelText,maxW,fs);
+    while(fs>12&&lines.length*fs*1.3>labelH*0.9){fs-=2;lines=wrap(labelText,maxW,fs);}
+    ctx.font=`bold ${fs}px 'Segoe UI',Tahoma,Arial,sans-serif`; ctx.fillStyle='#000';
+    const lh=fs*1.3, totalTH=lines.length*lh, ty=qrAreaH+(labelH-totalTH)/2+lh/2;
+    lines.forEach((line,i)=>ctx.fillText(line,W/2,ty+i*lh));
+  }
+  return cvs;
+}
+
+function dataURLtoUint8(dataURL){
+  const b64=dataURL.split(',')[1];
+  const bin=atob(b64);
+  const arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  return arr;
+}
+
+let prevTmr=null;
+function schedPrev(){clearTimeout(prevTmr);prevTmr=setTimeout(doPrev,250);}
+function doPrev(){
+  if(!df||!df.length)return;
+  const chk=getChecked();
+  const qrTxt=chk.length?buildQRText(df[0],chk):'مثال';
+  const lc=document.getElementById('lbl-col').value;
+  const lt=lc?String(df[0][lc]??''):'اسم الصنف';
+  try{
+    const cvs=makeSticker(qrTxt,lt);
+    const box=document.getElementById('prev-box');
+    box.innerHTML='';
+    cvs.style.cssText='max-width:100%;max-height:280px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.1);';
+    box.appendChild(cvs);
+  }catch(e){lg('⚠️ Preview: '+e.message);}
+}
+
+async function startGen(){
+  if(!df){alert("يرجى تحميل ملف Excel أولاً");return;}
+  const chk=getChecked();
+  if(!chk.length){alert("يرجى اختيار عمود واحد على الأقل");return;}
+  const svFolder=document.getElementById('sv-folder').checked;
+  const svPDF=document.getElementById('sv-pdf').checked;
+  if(!svFolder&&!svPDF){alert("يرجى اختيار طريقة حفظ");return;}
+  if(svFolder){
+    if(!fsSupported){alert("استخدم Chrome أو Edge لهذه الميزة.");return;}
+    if(!parentDirHandle){alert("يرجى اختيار مكان الحفظ أولاً");return;}
+  }
+
+  paused=false; stopped=false;
+  document.getElementById('btn-go').disabled=true;
+  document.getElementById('btn-ps').disabled=false;
+  document.getElementById('btn-st').disabled=false;
+  const pb=document.getElementById('pb');
+  pb.max=df.length; pb.value=0;
+  document.getElementById('log').innerHTML='';
+
+  const lc=document.getElementById('lbl-col').value;
+  const fc=document.getElementById('fn-col').value;
+  const outName=document.getElementById('out-name').value.trim()||'Stickers_Output';
+
+  // إنشاء فولدر فرعي باسم الملف تلقائياً
+  let subDirHandle=null;
+  if(svFolder){
+    try{
+      subDirHandle=await parentDirHandle.getDirectoryHandle(outName,{create:true});
+      lg(`📁 تم إنشاء الفولدر: ${outName}`);
+    }catch(e){
+      alert("فشل إنشاء الفولدر: "+e.message);
+      genDone(); return;
+    }
+  }
+
+  lg(`▶ بدء المعالجة: ${df.length} صف`);
+
+  const pdfItems=[];
+  let saved=0, errCount=0;
+  const usedNames={};
+
+  for(let i=0;i<df.length;i++){
+    while(paused&&!stopped) await sl(100);
+    if(stopped){setSt("⛔ تم إيقاف العملية");break;}
+
+    const row=df[i];
+    const qrTxt=buildQRText(row,chk);
+    const lt=lc?String(row[lc]??''):'';
+    const rawN=fc?String(row[fc]??''):`sticker_${i+1}`;
+    let fname=rawN.replace(/[^\w\u0600-\u06FF _\-\.]/g,'').trim()||`sticker_${i+1}`;
+    if(usedNames[fname]){usedNames[fname]++;fname=`${fname}_${usedNames[fname]}`;}
+    else usedNames[fname]=1;
+
+    try{
+      const cvs=makeSticker(qrTxt,lt);
+      const dataURL=cvs.toDataURL('image/png');
+      if(svFolder&&subDirHandle){
+        await saveToFolder(subDirHandle,`${fname}.png`,dataURLtoUint8(dataURL));
+        saved++;
+      }
+      if(svPDF) pdfItems.push(cvs);
+    }catch(e){
+      errCount++;
+      lg(`❌ الصف ${i+1}: ${e.message}`);
+    }
+
+    pb.value=i+1;
+    setSt(`جاري الحفظ: ${i+1} / ${df.length}`);
+    if(i%3===0) await sl(0);
+  }
+
+  if(errCount>0) lg(`⚠️ ${errCount} صف فشل.`);
+
+  if(!stopped){
+    if(svFolder) lg(`✅ تم حفظ ${saved} صورة في فولدر "${outName}"`);
+    if(svPDF&&pdfItems.length){
+      setSt("جاري إنشاء PDF...");
+      await sl(20);
+      try{await buildPDF(pdfItems,outName);lg(`✅ PDF تم تنزيله`);}
+      catch(e){lg('❌ PDF: '+e.message);}
+    }
+    setSt("✅ اكتملت العملية بنجاح");
+    alert(`✅ اكتملت!\n${svFolder?`📁 تم حفظ ${saved} صورة في "${outName}"\n`:''}${errCount>0?`${errCount} صف فشل`:'جميع الصفوف تمت بنجاح'}`);
+  }
+  genDone();
+}
+
+async function buildPDF(items,name){
+  const wCm=parseFloat(document.getElementById('inp-w').value)||5;
+  const hCm=parseFloat(document.getElementById('inp-h').value)||3;
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'cm',format:'a4'});
+  const A4W=21,A4H=29.7,mg=1,gap=0.4;
+  let x=mg,y=mg;
+  for(let i=0;i<items.length;i++){
+    if(x+wCm>A4W-mg+0.01){x=mg;y+=hCm+gap;}
+    if(y+hCm>A4H-mg+0.01){doc.addPage();x=mg;y=mg;}
+    doc.addImage(items[i].toDataURL('image/png'),'PNG',x,y,wCm,hCm);
+    x+=wCm+gap;
+    if(i%5===0) await sl(0);
+  }
+  doc.save(`${name}.pdf`);
+}
+
+function togglePause(){
+  paused=!paused;
+  document.getElementById('btn-ps').textContent=paused?'▶ استئناف':'⏸ إيقاف مؤقت';
+}
+function stopGen(){stopped=true;paused=false;genDone();}
+function genDone(){
+  document.getElementById('btn-go').disabled=false;
+  document.getElementById('btn-ps').disabled=true;
+  document.getElementById('btn-st').disabled=true;
+  document.getElementById('btn-ps').textContent='⏸ إيقاف مؤقت';
+}
+function setSt(m){document.getElementById('lbl-st').textContent=m;}
+function sl(ms){return new Promise(r=>setTimeout(r,ms));}
+</script>
+</body>
+</html>
